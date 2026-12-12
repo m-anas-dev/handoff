@@ -1,0 +1,87 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model Shop {
+  shop          String    @id
+  startedAt     DateTime  @default(now()) // Orders placed before this are left alone
+  lastCheckedAt DateTime?
+  warehouseUrl  String? // Empty means the test warehouse
+  warehouseKey  String?
+  autoRetry     Boolean   @default(true)
+}
+
+model Order {
+  id            String       @id @default(cuid())
+  shop          String
+  shopifyId     String
+  name          String // As shown in Shopify, for example #1001
+  customer      String       @default("") // Copied from shipTo so orders can be searched
+  shipTo        String // JSON
+  items         String // JSON
+  number        String? // Set when the warehouse needs a different number than the one in name
+  reference     String       @unique // Never changes, so the warehouse can spot a repeat
+  status        String       @default("waiting") // waiting, sending, sent, retrying, attention
+  problem       String? // Why the last try failed, see app/handoff/problems.ts
+  problemDetail String?
+  attempts      Int          @default(0)
+  nextTryAt     DateTime?    @default(now())
+  warehouseId   String?
+  placedAt      DateTime
+  sentAt        DateTime?
+  updatedAt     DateTime     @updatedAt
+  events        OrderEvent[]
+
+  @@unique([shop, shopifyId])
+  @@index([status, nextTryAt])
+}
+
+// Which warehouse product a store product is
+model SkuMatch {
+  shop         String
+  storeSku     String // The product's title when it has no SKU
+  warehouseSku String
+
+  @@id([shop, storeSku])
+}
+
+model OrderEvent {
+  id      Int      @id @default(autoincrement())
+  orderId String
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  at      DateTime @default(now())
+  text    String
+
+  @@index([orderId])
+}
