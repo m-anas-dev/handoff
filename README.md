@@ -1,5 +1,7 @@
 # Handoff
 
+[![CI](https://github.com/m-anas-dev/handoff/actions/workflows/ci.yml/badge.svg)](https://github.com/m-anas-dev/handoff/actions/workflows/ci.yml)
+
 Handoff is a Shopify app that sends new orders to a warehouse. If an order gets stuck, it shows why in plain English, and you can fix it and send it again without leaving the app.
 
 This is a demo project. The warehouse is a small test API that lives in this repo, and the customers in the screenshots are made up.
