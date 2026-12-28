@@ -4,6 +4,8 @@ Handoff is a Shopify app that sends new orders to a warehouse. If an order gets 
 
 This is a demo project. The warehouse is a small test API that lives in this repo, and the customers in the screenshots are made up.
 
+[Watch the demo video](https://youtu.be/W1r6UCZqp_E)
+
 ![The Home page lists three stuck orders, each with its reason and a Fix button](docs/1-home.png)
 
 ## What it does
@@ -25,6 +27,14 @@ This is a demo project. The warehouse is a small test API that lives in this rep
 4. Webhooks can get lost, so the app also asks Shopify for recent orders every 15 minutes.
 
 The main code is in [`app/handoff`](app/handoff), and the test warehouse is in [`fake-warehouse`](fake-warehouse).
+
+## Design decisions
+
+- **Claim before sending.** A worker claims an order with one conditional update, from waiting or retrying to sending. If two workers reach the same order together, only one update matches.
+- **A reference that never changes.** The warehouse uses it to recognise an order it already has, which is what makes a retry after a timeout safe.
+- **Save first, send later.** The webhook only stores the order, so Shopify gets a quick answer even when the warehouse is slow. The 15-minute check covers webhooks that never arrive.
+- **Retry only what a retry can fix.** Timeouts, server errors and rate limits are retried with growing waits. A bad API key, an unknown SKU or a missing address goes straight to a person.
+- **A simple worker.** It runs inside the app process, which is enough for a demo. A real deployment would move it to a separate job runner.
 
 ## Run it
 
